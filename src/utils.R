@@ -105,3 +105,33 @@ find_dupes <- function(df, cols) {
   names(duplicated_df) <- c(col_name)
   return(tibble::add_column(df, duplicated_df))
 }
+
+plot_crime_comp <- function(df, 
+                            crime_categories, 
+                            val_type, 
+                            title) {
+  if (crime_categories == "ALL") {
+    fig_out <- df %>% 
+      filter(type == val_type) %>% 
+      ggplot(aes(x = reorder(category, -value), y = value, fill = organization)) +
+      geom_col(position = "dodge") +
+      ggtitle(title) +
+      coord_flip() + 
+      theme_minimal() +
+      scale_fill_manual(values = c('#7CB4F3','#F3919B'))
+  } else {
+    fig_out <- df %>% 
+      filter(grepl(crime_categories,
+                   category,
+                   ignore.case = TRUE),
+             type == val_type) %>% 
+      ggplot(aes(x = reorder(category, -value), y = value, fill = organization)) +
+      geom_col(position = "dodge") +
+      ggtitle(title) +
+      coord_flip() + 
+      theme_minimal() +
+      scale_fill_manual(values = c('#7CB4F3','#F3919B'))
+  }
+  
+  return(fig_out)
+}

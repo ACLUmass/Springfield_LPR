@@ -7,6 +7,13 @@ editor_options:
     wrap: 72
 ---
 
+# Exective Summary
+
+- Over 20% of the search reasons in Springfield's Flock data are vague reasons.
+- A total of XX% of the data is empty, effectively empty, or a vague search reason.
+- Only 5.7% of all Flock data obtained search reasons related to violent crimes.
+- Top 3 are motor vehicle crimes, narcotics, and assault crimes.
+
 # Environment setup + data cleaning
 
 ```{r setup, include=FALSE, echo=F}
@@ -43,49 +50,6 @@ flock_df$Search.Time <- as.Date.character(flock_df$Search.Date, format="%Y-%m-%d
 total_rows <- nrow(flock_df)
 ```
 
-# Missing Reason Searches
-
-```{r, echo=F}
-n_missing <- flock_df %>% 
-  filter(Reason == "") %>% 
-  nrow()
-
-n_missing <- n_missing + 
-  (flock_df %>% 
-    filter(is.na(Reason)) %>% 
-    nrow()
-  )
-perc_missing <- round(100 * (n_missing / total_rows), digits=2)
-
-n_periods <- flock_df %>% 
-  filter(Reason == ".") %>% 
-  nrow()
-perc_periods <- round(100 * (n_periods / total_rows), digits=2)
-
-total_missing <- n_missing + n_periods
-n_nonmissing <- total_rows - n_missing
-
-perc_total_missing <- round(100 * (total_missing / total_rows), digits=2)
-
-print(paste("% of searches with a period as a reason listed:", perc_periods))
-print(paste("% of searches without a reason listed:", perc_missing))
-```
-
-Of the `r total_rows` searches in the Springfield's Flock data, we find
-that `r perc_missing`% are effectively missing a search reason (`r total_missing` total rows). A
-majority of these missing searches have '.' as their reason for search,
-at `r perc_periods`% of the total data. The other `r perc_missing` comes
-from a truly empty search. The bar below shows the general distribution.
-
-**This is a classic example of the ways in which police can perform
-Flock searches with minimal effort, evading any sense of automated
-guardrails and protections that Flock and any other LPR company may
-taut.**
-
-From now on, we will display two separate visuals: one that includes the
-empty searches in the total (`r total_rows`), and one that excludes them
-(`r n_nonmissing`).
-
 # Categorizing Flock searches
 
 Below are all the categories we are considering. The first category, which are the most fine-grained, are motivated by a report by MassLive, where Springfield police officer Marcos Hernandez claimed that a majority of the searches are related to "weapons offenses, motor vehicle theft, assaults, hit and runs and narcotic investigations".
@@ -102,27 +66,32 @@ Lastly, we document how many of the searches are vague to us as data readers, su
 ```{r}
 # categories, in part, based on police dept.
 WEAPONS_OFFENSES <- "shots fired|shooting|weapon|armed|gun|firearm"
-TRAFFIC_VIOLATIONS <- "traffic|tint|accident"
+TRAFFIC_VIOLATIONS <- "traffic|tint|accident|^traff$"
 # what is mva here?
-MOTO_THEFT <- "auto theft|(motor|vehicle) theft|stolen( vehicle| auto)+|stolen|stln|bolo|stolen mv|mva|tag reads|stolen tag|mvt|gtmv|forged plate|fraudulently obtained/sold vehicle"
-NARCOTICS <- "narcotics|drug|dea"
-HIT_RUN <- "hit run|hit n run|hit and run|hit & run"
+MOTO_THEFT <- "auto theft|(motor|vehicle) theft|stolen( vehicle| auto)+|stolen|stln|bolo|stolen mv|tag reads|stolen tag|mvt|gtmv|forged plate|fraudulently obtained/sold vehicle|motor vehicle offense|theft vehicle"
+NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation)?$|narcotic activity|^mdma sales$"
+HIT_RUN <- "hit run|hit()?n( )?run|hit and run|hit & run"
 MISSING_PERSONS <- "silver alert|amber alert|missing person|runaway|endangered person|missing child"
-TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case"
+TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case|abduction"
 ASSAULT <- "dom batt|battery|\\bagg|assault|\\bass"
+THEFT_REASON <- "burglary|^theft(\\+)?$|\\bb&e\\b|jugging|larceny|shoplift|theft suspect"
+flee_reason <- "fled|flee"
 
 # separate, broader category for later analysis
-VIOLENT_CRIMES <- paste("murder|homicide|manslaughter|concealment of a body|domestic|\\bagg|battery|kidnap|arson|\\ba&b\\b|\\babdw\\b|\\badw\\b|rape|robbery|car( )+jacking|strangulation",
+VIOLENT_CRIMES <- paste("murder|homicide|manslaughter|concealment of a body|domestic|\\bagg|battery|kidnap|arson|\\ba&b\\b|\\babdw\\b|\\badw\\b|rape|robbery|car( )*jacking|strangulation",
                         WEAPONS_OFFENSES,
                         TRAFFICK_CRIMES,
                         sep="|")
 VIOLENT_DESCR <- "violent|violence"
 
 # vague search reasons
-VAGUE_REASON <- "^in$|^crim inv$|^inv$|^inv.$|^inve$|^investigation$|^investigations$|^investigation pending$|^invest$|^inves$|^intel$|^suspect$|^sus$|^information$|^info$|^other$|^search$|^target for investigation$|^suspicious activity$|^menacing$|^lpr$|^case$|^i'd$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^unknowns$|^unknown$|^crime$"
+# does CJ / criminal justice mean something?
+VAGUE_REASON <- "^in$|^crim inv$|^inv$|^inv.$|^inve$|^investigation$|^imvestigation$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^criminal inv$|^sus$|^susp$|^suspicion$|^suspicious$|^information$|^info$|^other$|^research$|^search$|^target for investigation$|^suspicious( activity| person| vehicle)?$|^menacing$|^lpr$|^case$|^i'd$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^car$|^travel$|^susicious activity$|^law$"
 TEST <- "^test$"
-NUMBERS <- "([a-z]*(#-/)*[0-9][0-9]*)([a-z]*(#-/)+[0-9][0-9]*)*"
+WANTED <- "^wanted( person)?$|wanted\\+person\\+|^want$"
+NUMBERS <- "^([a-z]*(#|-|/)*[0-9][0-9]*)([a-z]*(#|-|/)*[0-9][0-9]*)*$"
 SINGLE_LETTER <- "^[a-z]$"
+WARRANT <- "warrant|^warran$"
 ```
 
 ## Creating new columns to identify presence of above categories
@@ -145,7 +114,12 @@ crime_categories_df <- flock_df %>%
     vague_reason = grepl(VAGUE_REASON, Reason, ignore.case = TRUE),
     test_reason = grepl(TEST, Reason, ignore.case = TRUE),
     numbers_reason = grepl(NUMBERS, Reason, ignore.case = TRUE),
-    single_letter_reason = grepl(SINGLE_LETTER, Reason, ignore.case = TRUE)
+    single_letter_reason = grepl(SINGLE_LETTER, Reason, ignore.case = TRUE),
+    period_reason = (Reason == "."),
+    empty_reason = ((Reason == "") | (is.na(Reason))),
+    warrant_reason = grepl(WARRANT, Reason, ignore.case = TRUE),
+    theft_reason = grepl(THEFT_REASON, Reason, ignore.case = TRUE),
+    wanted_reason = grepl(WANTED, Reason, ignore.case = TRUE)
   ) %>% 
   select(
     Org.Name,
@@ -163,55 +137,153 @@ crime_categories_df <- flock_df %>%
     vague_reason,
     test_reason,
     numbers_reason,
-    single_letter_reason
-  ) %>% 
-  mutate(
-    empty_reason = (is.na(Reason) | Reason == "")
-  )
+    single_letter_reason,
+    period_reason,
+    empty_reason,
+    warrant_reason,
+    theft_reason,
+    wanted_reason
+  ) 
 ```
 
 ## Calculating category percentages
 
-```{r, echo=F}
-flock_reason_tot_perc <- crime_categories_df %>% 
-  summarize(across(where(is.logical), 
-                   \(x) (100 * mean(x)))) %>% 
+There are several disagreggations we want to calculate:
+1. National vs Springfield: This will impact our numerator, i.e., the actual number of searches we are counting.
+2. All searches vs nonempty searches: This will impact our denominator, i.e., our percentage calculations.
+
+Each dataframe should have:
+- the count we're considering (either national or just Springfield), and
+- the percentages (either of the total or of just the nonempty; the latter should be provided)
+
+```{r}
+all_data_stats <- crime_categories_df %>% 
+  summarize(across(where(is.logical),
+                   list(
+                     count = \(x) (sum(x, na.rm = TRUE)),
+                     tot_avg = \(x) (100 * mean(x, na.rm = TRUE)),
+                     part_avg = \(x) (100 * (sum(x, na.rm = TRUE) / n_nonmissing))
+                   ))) %>% 
   pivot_longer(
     cols = everything(),
-    names_to = "category",
-    values_to = "total_percent"
-  ) 
+    names_to = c("category", "type"),
+    names_pattern = "([a-z]*_*[a-z]*_[a-z]*)_(count|tot_avg|part_avg)",
+    values_to = "value"
+  ) %>% 
+  mutate(organization = "all")
 
-flock_reason_perc <- crime_categories_df %>% 
-  summarize(across(where(is.logical), 
-                   \(x) (100 * (sum(x) / n_nonmissing)))) %>% 
+springfield_stats <- crime_categories_df %>% 
+  filter(grepl("Springfield", Org.Name, ignore.case = TRUE)) %>% 
+  summarize(across(where(is.logical),
+                   list(
+                     count = \(x) (sum(x, na.rm = TRUE)),
+                     tot_avg = \(x) (100 * mean(x, na.rm = TRUE)),
+                     # this is where the error lies
+                     part_avg = \(x) (100 * (sum(x, na.rm = TRUE) / n_nonmissing_springfield))
+                   ))) %>% 
   pivot_longer(
     cols = everything(),
-    names_to = "category",
-    values_to = "partial_percent"
-  ) 
+    names_to = c("category", "type"),
+    names_pattern = "([a-z]*_*[a-z]*_[a-z]*)_(count|tot_avg|part_avg)",
+    values_to = "value"
+  ) %>% 
+  mutate(organization = "Springfield")
+```
 
-flock_reason_count <- crime_categories_df %>% 
-  summarize(across(where(is.logical), 
-                   \(x) sum(x))) %>% 
-  pivot_longer(
-    cols = everything(),
-    names_to = "category",
-    values_to = "count"
-  ) 
+```{r}
+crime_stats <- bind_rows(all_data_stats,
+          springfield_stats)
+```
 
-reason_stats <- full_join(flock_reason_count, flock_reason_perc, by="category") %>% 
-  full_join(., flock_reason_tot_perc, by = "category") %>% 
-  arrange(desc(count))
-
-reason_stats
+```{r}
+flock_df %>% 
+  filter(grepl("Springfield", Org.Name, ignore.case = TRUE)) %>% 
+  nrow()
 ```
 
 # How many of the search reasons are empty, effectively empty, or vague?
 
+```{r, echo=F}
+n_missing <- sum(crime_categories_df$empty_reason, na.rm = TRUE)
+perc_missing <- round(100 * (n_missing / total_rows), digits=2)
+
+n_periods <- sum(crime_categories_df$period_reason, na.rm = TRUE)
+perc_periods <- round(100 * (n_periods / total_rows), digits=2)
+
+n_single_letters <- sum(crime_categories_df$single_letter_reason, na.rm = TRUE)
+perc_single_letters <- round(100 * (n_single_letters / total_rows), digits=2)
+
+total_missing <- n_missing + n_periods + n_single_letters
+n_nonmissing <- total_rows - total_missing
+
+perc_total_missing <- round(100 * (total_missing / total_rows), digits=2)
+
+print(paste("% of searches with a period as a reason listed:", perc_periods))
+print(paste("% of searches without a reason listed:", perc_missing))
+
+# springfield data
+n_nonmissing_springfield <- (crime_categories_df %>% 
+  filter(grepl("Springfield", Org.Name, ignore.case = TRUE),
+               empty_reason != TRUE) %>%
+  nrow())
+```
+
+Of the `r total_rows` searches in the Springfield's Flock data, we find
+that `r perc_missing`% are effectively missing a search reason (`r total_missing` total rows). A
+majority of these missing searches have '.' as their reason for search,
+at `r perc_periods`% of the total data. The other `r perc_missing` comes
+from a truly empty search. The bar below shows the general distribution.
+
+**This is a classic example of the ways in which police can perform
+Flock searches with minimal effort, evading any sense of automated
+guardrails and protections that Flock and any other LPR company may
+taut.**
+
+From now on, we will display two separate visuals: one that includes the
+empty searches in the total (`r total_rows`), and one that excludes them
+(`r n_nonmissing`).
+
+```{r, echo=F}
+tot_empty_fig <- plot_crime_comp(df = crime_stats,
+                                 crime_categories = "vague_reason|test_reason|numbers_reason|single_letter_reason|period_reason|empty_reason",
+                                 val_type = "tot_avg",
+                                 title = "Vague, effectively empty, or empty searches in Springfield Flock data\nJan 2024-Oct 2026")
+
+tot_empty_fig
+```
+
 # How many of the search reasons describe a violent crime, or contain 'violent' / 'violence' in the description?
 
-# How many of the search reasons
+```{r}
+viol_tot_fig <- plot_crime_comp(df = crime_stats,
+                                crime_categories = "violent_crimes|violent_desc",
+                                val_type = "tot_avg",
+                                title = "% of search reasons that mention 'violence' or 'violent'")
+
+viol_part_fig <- plot_crime_comp(df = crime_stats,
+                                crime_categories = "violent_crimes|violent_desc",
+                                val_type = "part_avg",
+                                title = "% of search reasons that mention 'violence' or 'violent'")
+
+viol_tot_fig #+ viol_part_fig
+```
+
+# What is the distribution of search reasons listed by Springfield police officer Hernandez?
+
+```{r}
+hern_tot_fig <- plot_crime_comp(df = crime_stats,
+                                crime_categories = "weapons_crimes|moto_crimes|narcotic_crimes|hit_run_crime|assault_crimes|vague_reason",
+                                val_type = "tot_avg",
+                                title = "Offenses listed by Hernandez")
+
+hern_part_fig <- plot_crime_comp(df = crime_stats,
+                                crime_categories = "weapons_crimes|moto_crimes|narcotic_crimes|hit_run_crime|assault_crimes|vague_reason",
+                                val_type = "part_avg",
+                                title = "Offenses listed by Hernandez")
+  
+
+hern_tot_fig # / hern_part_fig
+```
 
 ```{r, echo=F}
 perc_hern_crimes <- crime_categories_df %>% 
@@ -249,9 +321,48 @@ perc_spring_hern_crimes <- crime_categories_df %>%
     perc_hern_crimes = round(100 * mean(hernandez_crimes))
   )
 ```
-According to our information above, only about `r perc_hern_crimes`% of the searches in the Springfield database were actually the crimes that Hernandez mentioned in the MassLive report. When filtering for just searched conducted by Springfield, that number increases to `r perc_spring_hern_crimes`%. This is still not accurate to Hernandez' claim that Springfield uses Flock cameras a majority of the time for these keywords.
+According to our information above, only about `r perc_hern_crimes`% of the searches in the Springfield database were actually the crimes that Hernandez mentioned in the MassLive report. When filtering for just searches conducted by Springfield, that number increases to `r perc_spring_hern_crimes`%. This is still not accurate to Hernandez' claim that Springfield uses Flock cameras a majority of the time for these keywords. Additionally, even the highest category in this section, which are searches related to motor vehicle crimes, are still less than vague searches.
+
+# What are the overall category distributions in the search reason data?
+
+```{r}
+all_tot_fig <- plot_crime_comp(df = crime_stats,
+                                crime_categories = "ALL",
+                                val_type = "tot_avg",
+                                title = "Distribution of search reasons in Flock data")
+
+all_part_fig <- plot_crime_comp(df = crime_stats,
+                                crime_categories = "ALL",
+                                val_type = "part_avg",
+                                title = "Distribution of search reasons in Flock data")
+
+# all_tot_fig / all_part_fig
+all_part_fig
+```
+
+# Conclusion
+
+```{r}
+uncat <- crime_categories_df %>% 
+  filter(if_all(where(is.logical), \(x) (x == FALSE)))
+
+n_uncat <- uncat %>% 
+  nrow()
+
+perc_uncat <- n_uncat / total_rows
+perc_uncat
+```
+
+After applying these categorizations to the data, we get that `r perc_uncat` do not fit into these categorizations. Below is a sample of the what's remaining.
+
+```{r}
+uncat %>% 
+  select(-Org.Name) %>% 
+  sample_n(25)
+```
 
 # Appendix
+Below are the keywords used to categorize search reasons.
 
 *Violent Crimes*:
 
