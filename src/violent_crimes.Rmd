@@ -7,12 +7,13 @@ editor_options:
     wrap: 72
 ---
 
-# Exective Summary
+# Executive Summary
 
-- Over 20% of the search reasons in Springfield's Flock data are vague reasons.
-- A total of XX% of the data is empty, effectively empty, or a vague search reason.
-- Only 5.7% of all Flock data obtained search reasons related to violent crimes.
-- Top 3 are motor vehicle crimes, narcotics, and assault crimes.
+**Note: After performing our analysis, about 22% of the data still remains uncategorized.**
+
+- Over 20% of the search reasons in Springfield's Flock audit logs, conducted nationally, are for vague reasons. For Springfield PD only, that number is ovr 10%.
+- 1.4% of the data is empty or effectively empty.
+- Less than 6% of all Flock audit log data pertains to search reasons related to violent crimes. For Springfield PD searches, that number is just above 8%.
 
 # Environment setup + data cleaning
 
@@ -69,16 +70,16 @@ WEAPONS_OFFENSES <- "shots fired|shooting|weapon|armed|gun|firearm"
 TRAFFIC_VIOLATIONS <- "traffic|tint|accident|^traff$"
 # what is mva here?
 MOTO_THEFT <- "auto theft|(motor|vehicle) theft|stolen( vehicle| auto)+|stolen|stln|bolo|stolen mv|tag reads|stolen tag|mvt|gtmv|forged plate|fraudulently obtained/sold vehicle|motor vehicle offense|theft vehicle"
-NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation)?$|narcotic activity|^mdma sales$"
-HIT_RUN <- "hit run|hit()?n( )?run|hit and run|hit & run"
+NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation| investigation)?|narcotic activity|^mdma sales$|selling cocaine"
+HIT_RUN <- "hit run|hit()?n( )?run|hit and run|hit & run|hit&run"
 MISSING_PERSONS <- "silver alert|amber alert|missing person|runaway|endangered person|missing child"
 TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case|abduction"
 ASSAULT <- "dom batt|battery|\\bagg|assault|\\bass"
-THEFT_REASON <- "burglary|^theft(\\+)?$|\\bb&e\\b|jugging|larceny|shoplift|theft suspect"
-flee_reason <- "fled|flee"
+THEFT_REASON <- "burglary|^theft(\\+)?$|\\bb&e\\b|jugging|larceny|shoplift|theft suspect|\\bburg|b/e"
+FLEE_REASON <- "fled|flee"
 
 # separate, broader category for later analysis
-VIOLENT_CRIMES <- paste("murder|homicide|manslaughter|concealment of a body|domestic|\\bagg|battery|kidnap|arson|\\ba&b\\b|\\babdw\\b|\\badw\\b|rape|robbery|car( )*jacking|strangulation",
+VIOLENT_CRIMES <- paste("murder|homicide|manslaughter|concealment of a body|domestic|\\bagg|battery|kidnap|arson|\\ba&b\\b|\\babdw\\b|\\badw\\b|rape|robbery|car( )*jack(ing)?|strangulation",
                         WEAPONS_OFFENSES,
                         TRAFFICK_CRIMES,
                         sep="|")
@@ -86,12 +87,12 @@ VIOLENT_DESCR <- "violent|violence"
 
 # vague search reasons
 # does CJ / criminal justice mean something?
-VAGUE_REASON <- "^in$|^crim inv$|^inv$|^inv.$|^inve$|^investigation$|^imvestigation$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^criminal inv$|^sus$|^susp$|^suspicion$|^suspicious$|^information$|^info$|^other$|^research$|^search$|^target for investigation$|^suspicious( activity| person| vehicle)?$|^menacing$|^lpr$|^case$|^i'd$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^car$|^travel$|^susicious activity$|^law$"
-TEST <- "^test$"
+VAGUE_REASON <- "^in$|^crim inv$|^inv$|^inv.$|^inve$|^invst$|^ivest$|^inveat$|^investigation$|^investagation$|^imvestigation$|^for investigative purposes.$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^criminal inv$|^sus$|^susp$|^suspicion$|^suspicious$|^information$|^info$|^other$|^research$|^search$|^target for investigation$|^suspicious( activity| person| vehicle)?$|^menacing$|^lpr$|^case$|^i'd$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^car$|^travel$|^susicious activity$|^law$|^test$|^police$|^query$"
 WANTED <- "^wanted( person)?$|wanted\\+person\\+|^want$"
 NUMBERS <- "^([a-z]*(#|-|/)*[0-9][0-9]*)([a-z]*(#|-|/)*[0-9][0-9]*)*$"
 SINGLE_LETTER <- "^[a-z]$"
-WARRANT <- "warrant|^warran$"
+WARRANT <- "warrant|^warran$|^wrnt$"
+INTERDICTION <- "interdiction"
 ```
 
 ## Creating new columns to identify presence of above categories
@@ -112,14 +113,15 @@ crime_categories_df <- flock_df %>%
     violent_crimes = grepl(VIOLENT_CRIMES, Reason, ignore.case = TRUE),
     violent_desc = grepl(VIOLENT_DESCR, Reason, ignore.case = TRUE),
     vague_reason = grepl(VAGUE_REASON, Reason, ignore.case = TRUE),
-    test_reason = grepl(TEST, Reason, ignore.case = TRUE),
     numbers_reason = grepl(NUMBERS, Reason, ignore.case = TRUE),
     single_letter_reason = grepl(SINGLE_LETTER, Reason, ignore.case = TRUE),
     period_reason = (Reason == "."),
     empty_reason = ((Reason == "") | (is.na(Reason))),
     warrant_reason = grepl(WARRANT, Reason, ignore.case = TRUE),
     theft_reason = grepl(THEFT_REASON, Reason, ignore.case = TRUE),
-    wanted_reason = grepl(WANTED, Reason, ignore.case = TRUE)
+    wanted_reason = grepl(WANTED, Reason, ignore.case = TRUE),
+    flee_reason = grepl(FLEE_REASON, Reason, ignore.case = TRUE),
+    interdiction_reason = grepl(INTERDICTION, Reason, ignore.case = TRUE)
   ) %>% 
   select(
     Org.Name,
@@ -135,14 +137,15 @@ crime_categories_df <- flock_df %>%
     violent_crimes,
     violent_desc,
     vague_reason,
-    test_reason,
     numbers_reason,
     single_letter_reason,
     period_reason,
     empty_reason,
     warrant_reason,
     theft_reason,
-    wanted_reason
+    wanted_reason,
+    flee_reason,
+    interdiction_reason
   ) 
 ```
 
@@ -155,6 +158,28 @@ There are several disagreggations we want to calculate:
 Each dataframe should have:
 - the count we're considering (either national or just Springfield), and
 - the percentages (either of the total or of just the nonempty; the latter should be provided)
+
+```{r, echo=F}
+n_missing <- sum(crime_categories_df$empty_reason, na.rm = TRUE)
+perc_missing <- round(100 * (n_missing / total_rows), digits=2)
+
+n_periods <- sum(crime_categories_df$period_reason, na.rm = TRUE)
+perc_periods <- round(100 * (n_periods / total_rows), digits=2)
+
+n_single_letters <- sum(crime_categories_df$single_letter_reason, na.rm = TRUE)
+perc_single_letters <- round(100 * (n_single_letters / total_rows), digits=2)
+
+total_missing <- n_missing + n_periods + n_single_letters
+n_nonmissing <- total_rows - total_missing
+
+perc_total_missing <- round(100 * (total_missing / total_rows), digits=2)
+
+# springfield data
+n_nonmissing_springfield <- (crime_categories_df %>% 
+  filter(grepl("Springfield", Org.Name, ignore.case = TRUE),
+               empty_reason != TRUE) %>%
+  nrow())
+```
 
 ```{r}
 all_data_stats <- crime_categories_df %>% 
@@ -195,37 +220,12 @@ crime_stats <- bind_rows(all_data_stats,
           springfield_stats)
 ```
 
-```{r}
-flock_df %>% 
-  filter(grepl("Springfield", Org.Name, ignore.case = TRUE)) %>% 
-  nrow()
-```
-
 # How many of the search reasons are empty, effectively empty, or vague?
 
 ```{r, echo=F}
-n_missing <- sum(crime_categories_df$empty_reason, na.rm = TRUE)
-perc_missing <- round(100 * (n_missing / total_rows), digits=2)
-
-n_periods <- sum(crime_categories_df$period_reason, na.rm = TRUE)
-perc_periods <- round(100 * (n_periods / total_rows), digits=2)
-
-n_single_letters <- sum(crime_categories_df$single_letter_reason, na.rm = TRUE)
-perc_single_letters <- round(100 * (n_single_letters / total_rows), digits=2)
-
-total_missing <- n_missing + n_periods + n_single_letters
-n_nonmissing <- total_rows - total_missing
-
-perc_total_missing <- round(100 * (total_missing / total_rows), digits=2)
-
 print(paste("% of searches with a period as a reason listed:", perc_periods))
 print(paste("% of searches without a reason listed:", perc_missing))
-
-# springfield data
-n_nonmissing_springfield <- (crime_categories_df %>% 
-  filter(grepl("Springfield", Org.Name, ignore.case = TRUE),
-               empty_reason != TRUE) %>%
-  nrow())
+print(paste("% of searches effectively missing:", total_missing/total_rows))
 ```
 
 Of the `r total_rows` searches in the Springfield's Flock data, we find
@@ -357,7 +357,7 @@ After applying these categorizations to the data, we get that `r perc_uncat` do 
 
 ```{r}
 uncat %>% 
-  select(-Org.Name) %>% 
+  select(Reason) %>% 
   sample_n(25)
 ```
 

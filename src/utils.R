@@ -109,29 +109,31 @@ find_dupes <- function(df, cols) {
 plot_crime_comp <- function(df, 
                             crime_categories, 
                             val_type, 
-                            title) {
-  if (crime_categories == "ALL") {
-    fig_out <- df %>% 
-      filter(type == val_type) %>% 
-      ggplot(aes(x = reorder(category, -value), y = value, fill = organization)) +
-      geom_col(position = "dodge") +
-      ggtitle(title) +
-      coord_flip() + 
-      theme_minimal() +
-      scale_fill_manual(values = c('#7CB4F3','#F3919B'))
-  } else {
-    fig_out <- df %>% 
+                            title,
+                            legend_title,
+                            x_title = "search categories",
+                            y_title = "% of data") {
+  
+  filtered_df <- df %>% 
+    filter(type == val_type)
+  
+  # if not ALL, then we have to filter out by the desired categories
+  if (crime_categories != "ALL") {
+    filtered_df <- filtered_df %>% 
       filter(grepl(crime_categories,
                    category,
-                   ignore.case = TRUE),
-             type == val_type) %>% 
-      ggplot(aes(x = reorder(category, -value), y = value, fill = organization)) +
-      geom_col(position = "dodge") +
-      ggtitle(title) +
-      coord_flip() + 
-      theme_minimal() +
-      scale_fill_manual(values = c('#7CB4F3','#F3919B'))
+                   ignore.case = TRUE))
   }
+  
+  fig_out <- filtered_df %>% 
+    ggplot(aes(x = reorder(category, value), y = value, fill = organization)) +
+    geom_col(position = "dodge") +
+    labs(title = title,
+         x = x_title,
+         y = y_title) +
+    coord_flip() + 
+    theme_minimal() +
+    scale_fill_manual(values = c('#7CB4F3','#F3919B'))
   
   return(fig_out)
 }
