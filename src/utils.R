@@ -131,7 +131,7 @@ plot_crime_comp <- function(df,
     labs(title = title,
          x = x_title,
          y = y_title) +
-    coord_flip() + 
+    # coord_flip() + 
     theme_minimal() +
     scale_fill_manual(values = c('#7CB4F3','#F3919B'))
   
