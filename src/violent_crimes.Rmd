@@ -7,16 +7,6 @@ editor_options:
     wrap: 72
 ---
 
-# Executive Summary
-
-**Note: After performing our analysis, about 22% of the data still remains uncategorized.**
-
-- Over 20% of the search reasons in Springfield's Flock audit logs, conducted nationally, are for vague reasons. For Springfield PD only, that number is ovr 10%.
-- 1.4% of the data is empty or effectively empty.
-- Less than 6% of all Flock audit log data pertains to search reasons related to violent crimes. For Springfield PD searches, that number is just above 8%.
-
-# Environment setup + data cleaning
-
 ```{r setup, include=FALSE, echo=F}
 library(tidyverse)
 library(lubridate)
@@ -63,29 +53,33 @@ Lastly, we document how many of the searches are vague to us as data readers, su
 WEAPONS_OFFENSES <- "shots fired|shooting|weapon|armed|gun|firearm"
 TRAFFIC_VIOLATIONS <- "traffic|tint|accident|^traff$"
 # what is mva here?
-MOTO_THEFT <- "auto theft|(motor|vehicle) theft|stolen( vehicle| auto)+|stolen|stln|bolo|stolen mv|tag reads|stolen tag|mvt|gtmv|forged plate|fraudulently obtained/sold vehicle|motor vehicle offense|theft vehicle"
-NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation| investigation)?|narcotic activity|^mdma sales$|selling cocaine"
-HIT_RUN <- "hit run|hit()?n( )?run|hit and run|hit & run|hit&run"
+MOTO_THEFT <- "auto theft|(motor|vehicle|mv) theft|stolen( vehicle| auto)+|stolen|stln|bolo|stolen mv|tag reads|stolen tag|mvt|gtmv|forged plate|fraudulently obtained/sold vehicle|motor vehicle offense|theft vehicle|GRAND THEFT MOTOR VEHICLE|^gta$"
+NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation| investigation)?|narcotic activity|^mdma sales$|selling cocaine|meth investigation"
+HIT_RUN <- "hit run|hit( )?n( )?run|hit and run|hit & run|hit&run|HIT N RUN"
 MISSING_PERSONS <- "silver alert|amber alert|missing person|runaway|endangered person|missing child"
-TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case|abduction"
+TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case|abduction|sex offense|\\bstalk"
 ASSAULT <- "dom batt|battery|\\bagg|assault|\\bass"
-THEFT_REASON <- "burglary|^theft(\\+)?$|\\bb&e\\b|jugging|larceny|shoplift|theft suspect|\\bburg|b/e"
-FLEE_REASON <- "fled|flee"
-WANTED <- "^wanted( person)?$|wanted\\+person\\+|^want$"
-WARRANT <- "warrant|^warran$|^wrnt$"
+THEFT_REASON <- "burglary|theft|\\bb&e\\b|jugging|larceny|shoplift|theft suspect|\\bburg|b/e|^DHETF$|breaking and entering|\\bB\\+E\\b|\\bBNE\\b|^THEFT SUSP$|^thet$"
+FLEE_REASON <- "fled|flee|fugitive|evading"
+WANTED <- "^wanted( person| subject)?$|wanted(\\+| )person(\\+)?|^want$|^wantd$|^wanted(\\+)?$"
+WARRANT <- "warrant|^warran$|^wrnt$|^wrrts$|^WRNTS$|^warr$"
 INTERDICTION <- "interdiction"
 
 # separate, broader category for later analysis
-VIOLENT_CRIMES <- paste("murder|homicide|manslaughter|concealment of a body|domestic|\\bagg|battery|kidnap|arson|\\ba&b\\b|\\babdw\\b|\\badw\\b|rape|robbery|car( )*jack(ing)?|strangulation",
+VIOLENT_CRIMES <- paste("murder|homicide|^hoicide$|manslaughter|concealment of a body|domestic|\\bagg|battery|kidnap|arson|\\ba&b\\b|\\babdw\\b|\\badw\\b|rape|robbery|car( )*jack(ing)?|strangulation",
                         WEAPONS_OFFENSES,
                         TRAFFICK_CRIMES,
+                        
                         sep="|")
 VIOLENT_DESCR <- "violent|violence"
 
 # vague search reasons
 # does CJ / criminal justice mean something?
-VAGUE_REASON <- "^in$|^crim inv$|^inv$|^inv.$|^inve$|^invst$|^ivest$|^inveat$|^investigation$|^investagation$|^imvestigation$|^for investigative purposes.$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^criminal inv$|^sus$|^susp$|^suspicion$|^suspicious$|^information$|^info$|^other$|^research$|^search$|^target for investigation$|^suspicious( activity| person| vehicle)?$|^menacing$|^lpr$|^case$|^i'd$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^car$|^travel$|^susicious activity$|^law$|^test$|^police$|^query$"
-NUMBERS <- "^([a-z]*(#|-|/)*[0-9][0-9]*)([a-z]*(#|-|/)*[0-9][0-9]*)*$"
+# the end of the searches here are intentionally vague
+VAGUE_REASON <- "^reason$|^in$|^crim inv$|^inv$|^active investigation$|^inv.$|^inve$|^invst$|^ivest$|^inveat$|^INVETIGATION$|^INVESTIGATORY$|^INVESTIGSTION$|^INVESTIGATOR$|^INCVESTIGATION$|^INVESTIGAE$|^investigation(\\+)?$|^investagation$|^police investigation$|^investigaton$|^imvestigation$|^for investigative purposes.$|^investigative search$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^INVESTIAGTION$|^INEST$|^INVESTIAGTION$|^invet$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^suspe$|^criminal inv$|^sus$|^susp$|^susp(ect)?( person| veh| vehicle)?$|^suspicion$|^SUSPIC$|^suspicious(\\+| )?( vehicle| activity)?$|^suspect\\+|^suspec$|^information$|^info$|intel(l)?(igence)?|^other$|^OTHER - INV$|^OTHER - INVESTIGATION$|^INVSET$|^research$|^search$|^target for investigation$|^suspicious(\\+| )?( activity| person| vehicle)?$|^SUSPET VEHICLE$|suspect vehicle|^menacing$|^lpr$|^case$|^I’D$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^reason$|^loc$|^car$|^travel$|^susicious activity$|^law$|^test$|^police$|^query$|^recent flock hit reearch$}^vehicle$|^pd$|^investigating$|^pippy$|^training$|^JHKJLJ$|^OMG$|^N/A$|^DUDUDU$|^CHOP SHOP$|^movement$|^misc$"
+
+# NOTE: this scientific number is obviously not a case number, so it was nefariously entered
+NUMBERS <- "^(([a-z#/-]*[0-9]+[a-z#/-]*)+)|2.02505E\\+11$"
 SINGLE_LETTER <- "^[a-z]$"
 ```
 
@@ -107,7 +101,7 @@ crime_categories_df <- flock_df %>%
     vague_reason = grepl(VAGUE_REASON, Reason, ignore.case = TRUE),
     numbers_reason = grepl(NUMBERS, Reason, ignore.case = TRUE),
     single_letter_reason = grepl(SINGLE_LETTER, Reason, ignore.case = TRUE),
-    period_reason = (Reason == "."),
+    period_reason = grepl("\\.+", Reason, ignore.case = TRUE), # modifying this to include any amount of periods...  (Reason == "."),
     empty_reason = ((Reason == "") | (is.na(Reason))),
     warrant_reason = grepl(WARRANT, Reason, ignore.case = TRUE),
     theft_reason = grepl(THEFT_REASON, Reason, ignore.case = TRUE),
@@ -151,7 +145,10 @@ There are several disagreggations we want to calculate:
 2. All searches vs nonempty searches: This will impact our denominator, i.e., our percentage calculations.
 
 Each dataframe should have:
+
+
 - the count we're considering (either national or just Springfield), and
+
 - the percentages (either of the total or of just the nonempty/intelligible; the latter should be provided)
 
 ```{r missing, echo=F}
@@ -241,7 +238,7 @@ Of the `r total_rows` searches in the Springfield's Flock data, we find
 that `r total_missing` total rows (`r perc_total_missing`%) are empty, effectively empty,
 or contains an untelligible reason to the ACLUM team. 
 
-`r perc_period + perc_single letter`% of the data contain only a single period or letter. 
+`r perc_period + perc_single_letter`% of the data contain only a single period or letter. 
 **This is a classic example of the ways in which police can perform
 Flock searches with minimal effort, evading any sense of automated
 guardrails and protections that Flock and any other LPR company may
@@ -266,21 +263,38 @@ and `r n_nonmissing_springfield`, respectively.
 
 # How many of the search reasons describe a violent crime, or contain 'violent' / 'violence' in the description?
 
+```{r, echo=F}
+# crime_stats %>% 
+#   filter(category == "violent_crimes",
+#          type == "part_avg",
+#          organization == "Springfield") %>% 
+#   select(value)
+# 
+# crime_stats[crime_stats$category == "violent_crimes",
+#             crime_stats$type == "part_avg",
+#             crime_stats$organization == "Springfield",
+#             "value"]
+```
 
+Recall that we disagreggated searches that cite violent offenses and a search reason that contains the words 'violent' or 'violence'. This is because there are cases when the latter are mentioned that refer to the police unit, rather than a description of the crime. 
+
+Based on our findings below, which plot percentages from all search data versus non-empty and intelligible data, Springfield PDs Flock searches pertain to violent offenses, at best, a little over 15% of the time.
 
 ```{r violent_graphs, echo=F}
 viol_tot_fig <- plot_crime_comp(df = crime_stats,
                                 crime_categories = "violent_crimes|violent_desc",
                                 val_type = "tot_avg",
-                                title = "% of search reasons that mention 'violence' or 'violent'\nAll search data") 
+                                title = "% of search reasons that mention 'violence' or 'violent'\nAll search data") +
+  coord_flip(ylim = c(0, 15))
 
 viol_part_fig <- plot_crime_comp(df = crime_stats,
                                 crime_categories = "violent_crimes|violent_desc",
                                 val_type = "part_avg",
                                 title = "Non-empty and intelligible search data") +
-  theme(legend.position = "none")
+  theme(legend.position = "none") +
+  coord_flip(ylim = c(0, 15))
 
-viol_tot_fig / viol_part_fig + plot_layout(axes = "collect")
+(viol_tot_fig / viol_part_fig)
 ```
 
 # What is the distribution of search reasons listed by Springfield police officer Hernandez?
@@ -310,7 +324,7 @@ perc_spring_hern_crimes <- crime_categories_df %>%
     moto_crimes,
     narcotic_crimes,
     hit_run_crime,
-    assault_crimes
+    assault_crimes 
   ) %>% 
   mutate(
     hernandez_crimes = (
@@ -328,15 +342,17 @@ According to our information above, only about `r perc_hern_crimes`% of the sear
 
 ```{r hern_graphs, echo=F}
 hern_tot_fig <- plot_crime_comp(df = crime_stats,
-                                crime_categories = "weapons_crimes|moto_crimes|narcotic_crimes|hit_run_crime|assault_crimes|vague_reason",
+                                crime_categories = "weapons_crimes|moto_crimes|narcotic_crimes|hit_run_crime|assault_crimes",
                                 val_type = "tot_avg",
-                                title = "Offenses listed by Springfield PD\nAll search data")
+                                title = "Offenses listed by Springfield PD\nAll search data") +
+  coord_flip(ylim = c(0, 30))
 
 hern_part_fig <- plot_crime_comp(df = crime_stats,
-                                crime_categories = "weapons_crimes|moto_crimes|narcotic_crimes|hit_run_crime|assault_crimes|vague_reason",
+                                crime_categories = "weapons_crimes|moto_crimes|narcotic_crimes|hit_run_crime|assault_crimes",
                                 val_type = "part_avg",
                                 title = "Non-empty and intelligible search data") +
-  theme(legend.position = "none")
+  theme(legend.position = "none") +
+  coord_flip(ylim = c(0, 30))
   
 
 hern_tot_fig / hern_part_fig + plot_layout(axes = "collect")
@@ -348,17 +364,19 @@ hern_tot_fig / hern_part_fig + plot_layout(axes = "collect")
 all_tot_fig <- plot_crime_comp(df = crime_stats,
                                 crime_categories = "weapons_crimes|traffic_crimes|moto_crimes|narcotic_crimes|hit_run_crime|missing_persons|traffick_crimes|assault_crimes|warrant_reason|theft_reason|wanted_reason|flee_reason|interdiction_reason",
                                 val_type = "tot_avg",
-                                title = "Distribution of search reasons in Flock data\nAll search data")
+                                title = "Distribution of search reasons in Flock data\nAll search data") +
+  coord_flip(ylim = c(0, 17))
 
 all_part_fig <- plot_crime_comp(df = crime_stats,
                                 crime_categories = "weapons_crimes|traffic_crimes|moto_crimes|narcotic_crimes|hit_run_crime|missing_persons|traffick_crimes|assault_crimes|warrant_reason|theft_reason|wanted_reason|flee_reason|interdiction_reason",
                                 val_type = "part_avg",
-                                title = "Non-empty and intelligible search data")
+                                title = "Non-empty and intelligible search data") +
+  coord_flip(ylim = c(0, 17))
 
 all_tot_fig / all_part_fig + plot_layout(axes = "collect")
 ```
 
-# What remains uncategorized
+# What remains uncategorized?
 
 ```{r leftover, echo=F}
 uncat <- crime_categories_df %>% 
@@ -370,10 +388,49 @@ n_uncat <- uncat %>%
 perc_uncat <- n_uncat / total_rows
 ```
 
-After applying these categorizations to the data, we get that `r perc_uncat` do not fit into these categorizations. Below is a sample of the what's remaining.
+After applying these categorizations to the data, we get that `r round(100 * perc_uncat, digits=2)`% do not fit into these categorizations. Below is a sample of the what's remaining.
 
 ```{r sample_leftover, echo=F}
 uncat %>% 
   select(Reason) %>% 
   sample_n(25)
 ```
+
+# Appendix
+Look into search that says 'TRAV HIST':
+
+- how many times was that plate searched, and by who? across how many networks?
+
+```{r, echo=F}
+# flock_df %>% 
+#   filter(Search.Time >= as.Date("2026-01-01")) %>% 
+#   select(Reason)
+```
+
+
+```{r, echo=F}
+dropdown_data <- flock_df %>% 
+  filter(Search.Time >= as.Date("2026-01-01")) %>% 
+  separate_wider_delim(Reason,
+                       delim = " - ",
+                       names = c("Main.Reason", "Supp.Reason"),
+                       too_few = "align_start",
+                       too_many = "merge")
+
+dropdown_data$Main.Reason <- str_replace(dropdown_data$Main.Reason, " -", "")
+
+# unique(dropdown_data$Main.Reason)
+```
+
+```{r, echo=F}
+# flock_df %>% 
+#   filter(grepl("Lynn MA PD", Org.Name, ignore.case = TRUE))
+```
+
+Need to contextualize this with Flock's new dropdown search, which came in December, 10, 2025: https://www.flocksafety.com/blog/offense-type-dropdown-a-simpler-more-accurate-audit
+- Should I change the total to be before this date? 
+
+Also, incorporate USA Today's article as part of our motivation, which speaks to the bogus reasons police can enter: https://www.usatoday.com/story/news/nation/2026/12/10/flock-camera-abuse-police-fake-case-number-reasons/93037145007/
+- how many of the searches after 2026 just type in other?
+
+Do we have Lynn present in the data, which has presence of a lot of police misconduct?
