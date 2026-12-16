@@ -54,10 +54,10 @@ WEAPONS_OFFENSES <- "shots fired|shooting|weapon|armed|gun|firearm"
 TRAFFIC_VIOLATIONS <- "traffic|tint|accident|^traff$"
 # what is mva here?
 MOTO_THEFT <- "auto theft|(motor|vehicle|mv) theft|stolen( vehicle| auto)+|stolen|stln|bolo|stolen mv|tag reads|stolen tag|mvt|gtmv|forged plate|fraudulently obtained/sold vehicle|motor vehicle offense|theft vehicle|GRAND THEFT MOTOR VEHICLE|^gta$"
-NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation| investigation)?|narcotic activity|^mdma sales$|selling cocaine|meth investigation"
+NARCOTICS <- "narcotics|drug|dea|^narc(s|o)?( ins| inv| operation| investigation)?|narcotic activity|^mdma sales$|selling cocaine|meth investigation|^meth$"
 HIT_RUN <- "hit run|hit( )?n( )?run|hit and run|hit & run|hit&run|HIT N RUN"
 MISSING_PERSONS <- "silver alert|amber alert|missing person|runaway|endangered person|missing child"
-TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case|abduction|sex offense|\\bstalk"
+TRAFFICK_CRIMES <- "kidnap|human trafficking|travel for trafficking|stalking case|abduction|sex offense|\\bstalk|smuggling"
 ASSAULT <- "dom batt|battery|\\bagg|assault|\\bass"
 THEFT_REASON <- "burglary|theft|\\bb&e\\b|jugging|larceny|shoplift|theft suspect|\\bburg|b/e|^DHETF$|breaking and entering|\\bB\\+E\\b|\\bBNE\\b|^THEFT SUSP$|^thet$"
 FLEE_REASON <- "fled|flee|fugitive|evading"
@@ -76,11 +76,11 @@ VIOLENT_DESCR <- "violent|violence"
 # vague search reasons
 # does CJ / criminal justice mean something?
 # the end of the searches here are intentionally vague
-VAGUE_REASON <- "^reason$|^in$|^crim inv$|^inv$|^active investigation$|^inv.$|^inve$|^invst$|^ivest$|^inveat$|^INVETIGATION$|^INVESTIGATORY$|^INVESTIGSTION$|^INVESTIGATOR$|^INCVESTIGATION$|^INVESTIGAE$|^investigation(\\+)?$|^investagation$|^police investigation$|^investigaton$|^imvestigation$|^for investigative purposes.$|^investigative search$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^INVESTIAGTION$|^INEST$|^INVESTIAGTION$|^invet$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^suspe$|^criminal inv$|^sus$|^susp$|^susp(ect)?( person| veh| vehicle)?$|^suspicion$|^SUSPIC$|^suspicious(\\+| )?( vehicle| activity)?$|^suspect\\+|^suspec$|^information$|^info$|intel(l)?(igence)?|^other$|^OTHER - INV$|^OTHER - INVESTIGATION$|^INVSET$|^research$|^search$|^target for investigation$|^suspicious(\\+| )?( activity| person| vehicle)?$|^SUSPET VEHICLE$|suspect vehicle|^menacing$|^lpr$|^case$|^I’D$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^reason$|^loc$|^car$|^travel$|^susicious activity$|^law$|^test$|^police$|^query$|^recent flock hit reearch$}^vehicle$|^pd$|^investigating$|^pippy$|^training$|^JHKJLJ$|^OMG$|^N/A$|^DUDUDU$|^CHOP SHOP$|^movement$|^misc$"
+VAGUE_REASON <- "^reason$|^in$|^crim inv$|^inv$|^active investigation$|^inv.$|^inve$|^invst$|^ivest$|^inveat$|^INVETIGATION$|^INVESRTIGATION$|^INVESTIGATORY$|^INVESTIGATIN$|^INVESTIGSTION$|^INVESTIGATOR$|^INCVESTIGATION$|^INVESTIGAE$|^investigation(\\+)?$|^investagation$|^police investigation$|^investigaton$|^imvestigation$|^for investigative purposes.$|^investigative search$|^investigaition$|^investigaiton$|^investigate(\\+)?$|^investigations$|^INVESTIAGTION$|^INEST$|^INVESTIAGTION$|^invet$|^investigation pending$|^invest$|^inves$|^investigative$|^inspectigations$|^other - other$|^flock investigation$|^intel$|^suspect(s){0,1}$|^suspe$|^criminal inv$|^sus$|^susp$|^susp(ect)?( person| veh| vehicle)?$|^suspicion$|^SUSPIC$|^suspicious(\\+| )?( vehicle| activity)?$|^suspect\\+|^suspec$|^information$|^info$|intel(l)?(igence)?|^other$|^OTHER - INV$|^OTHER - INVESTIGATION$|^INVSET$|^research$|^search$|^target for investigation$|^suspicious(\\+| )?( activity| person| vehicle)?$|^SUSPET VEHICLE$|suspect vehicle|^menacing$|^(a)?lpr$|^case$|^I’D$|^id$|^tbd$|^inquiry$|^general$|^criminal justice person$|^crim invest$|^unknowns$|^unknown$|^crime$|^cj$|^crim$|^(other )?criminal investigation$|^ci$|^criminal justice purpose$|^locate$|^lookup$|^vehicle lookup$|^reason$|^loc$|^car$|^travel$|^susicious activity$|^law$|^test$|^police$|^query$|^recent flock hit reearch$}^vehicle$|^pd$|^investigating$|^pippy$|^training$|^JHKJLJ$|^OMG$|^N/A$|^DUDUDU$|^CHOP SHOP$|^movement$|^misc$|^none$"
 
 # NOTE: this scientific number is obviously not a case number, so it was nefariously entered
 NUMBERS <- "^(([a-z#/-]*[0-9]+[a-z#/-]*)+)|2.02505E\\+11$"
-SINGLE_LETTER <- "^[a-z]$"
+SINGLE_LETTER <- "^[a-z\\)]$"
 ```
 
 ```{r crime_categories, echo=F}
@@ -263,19 +263,6 @@ and `r n_nonmissing_springfield`, respectively.
 
 # How many of the search reasons describe a violent crime, or contain 'violent' / 'violence' in the description?
 
-```{r, echo=F}
-# crime_stats %>% 
-#   filter(category == "violent_crimes",
-#          type == "part_avg",
-#          organization == "Springfield") %>% 
-#   select(value)
-# 
-# crime_stats[crime_stats$category == "violent_crimes",
-#             crime_stats$type == "part_avg",
-#             crime_stats$organization == "Springfield",
-#             "value"]
-```
-
 Recall that we disagreggated searches that cite violent offenses and a search reason that contains the words 'violent' or 'violence'. This is because there are cases when the latter are mentioned that refer to the police unit, rather than a description of the crime. 
 
 Based on our findings below, which plot percentages from all search data versus non-empty and intelligible data, Springfield PDs Flock searches pertain to violent offenses, at best, a little over 15% of the time.
@@ -396,30 +383,84 @@ uncat %>%
   sample_n(25)
 ```
 
+# Investigating Flock's new dropdown search menu
+
+Flock announced a change in their search mechanism starting December 2025 to a multi-select dropdown in efforts to increase transparency. The dropdown options are based on the National Incident-Based Reporting System (NIBRS). It is now required for officers to select at least one of the reasons listed in the dropdown representing offense type. Based on their website, it seems that each PD/user can modify their search dropdown menu as desired. 
+
+Based on our 2026 data, there are `r length(unique_dropdowns)` unique search reasons. This number seems unreliable, however, as several of the search reasons contain spelling errors, suggesting some police departments were able to thwart this new alleged requirement.
+
+Below we chart the top 20 search reasons found in Springfield's audit data from January to October 2026. 
+
+```{r, echo=F}
+dropdown_reasons <- flock_df %>%
+  filter(Search.Time >= as.Date("2026-01-01")) %>%
+  select(Reason)
+
+# step one: get all the reasons listed in a search reason
+dropdown_reasons <- unlist(lapply(dropdown_reasons, \(x) str_split(x, ", "))) %>% 
+                      as_tibble()
+  
+# step two: get rid of the clarifications into a separate column
+dropdown_reasons <- dropdown_reasons %>% 
+                      separate_wider_delim(cols = value,
+                                           delim = " - ",
+                                           names = c("Main.Reason", "Supp.Reason"),
+                                           too_few = "align_start",
+                                           too_many = "merge")
+
+# step three: get rid of the " -" for the ones that remain
+dropdown_reasons$Main.Reason <- dropdown_reasons$Main.Reason %>% 
+  sapply(.,
+         \(x) str_replace(x, " -", ""))
+
+# step four: get unique dropdown reasons; how many are there?
+unique_dropdowns <- unique(dropdown_reasons$Main.Reason)
+# 
+# head(unique_dropdowns)
+# 
+# length(unique_dropdowns)
+```
+
+```{r, echo=F}
+top_dropdown_reasons <- dropdown_reasons %>% 
+                          group_by(Main.Reason) %>% 
+                          count(sort = TRUE) %>% 
+                          head(20)
+
+# time to chart them
+top_dropdown_reasons %>% 
+  ggplot(aes(x = reorder(Main.Reason, n), y = n)) +
+  geom_col(stat = "identity") +
+  coord_flip() +
+  theme_minimal() +
+  ggtitle("Top 20 dropdown searches in SPD data\nJan - Oct 2026")
+```
+
+## What else are officers typing to describe their 'Other' search reason?
+
+```{r, echo=F}
+dropdown_reasons %>% 
+  filter(Main.Reason == "OTHER") %>% 
+  group_by(Supp.Reason) %>% 
+  count(sort = TRUE)
+```
+The top supplemental reason given when a police officer selects 'OTHER' is to reference the case number. For the audit data given to us by Springfield PD, however, the column relating to cases are completely redacted.
+
+The table below also shows that police typed in 'OMG' as a filled-in response 82 times, 'TEST' 213 times, and 'INVESTIGATION' at least 1,027 times (because they love to misspell it). They've even typed in 'OTHER' after already specifying 'OTHER' 454 times! It is pretty clear that this new Flock feature, which is meant to increase police transparency, is just another pseudo guardrail that police officers are actively evading.
+
+```{r, echo=F}
+flock_df %>% 
+  filter(Reason == "OTHER - REFERENCE CASE NUMBER.") 
+```
+
 # Appendix
 Look into search that says 'TRAV HIST':
 
-- how many times was that plate searched, and by who? across how many networks?
+- how many times was a specific plate searched, and by who? across how many networks?
 
 ```{r, echo=F}
-# flock_df %>% 
-#   filter(Search.Time >= as.Date("2026-01-01")) %>% 
-#   select(Reason)
-```
-
-
-```{r, echo=F}
-dropdown_data <- flock_df %>% 
-  filter(Search.Time >= as.Date("2026-01-01")) %>% 
-  separate_wider_delim(Reason,
-                       delim = " - ",
-                       names = c("Main.Reason", "Supp.Reason"),
-                       too_few = "align_start",
-                       too_many = "merge")
-
-dropdown_data$Main.Reason <- str_replace(dropdown_data$Main.Reason, " -", "")
-
-# unique(dropdown_data$Main.Reason)
+flock_df %>% 
+  filter(grepl('TRAV HIST', Reason, ignore.case = TRUE))
 ```
 
 ```{r, echo=F}
@@ -430,7 +471,12 @@ dropdown_data$Main.Reason <- str_replace(dropdown_data$Main.Reason, " -", "")
 Need to contextualize this with Flock's new dropdown search, which came in December, 10, 2025: https://www.flocksafety.com/blog/offense-type-dropdown-a-simpler-more-accurate-audit
 - Should I change the total to be before this date? 
 
+https://www.eff.org/deeplinks/2026/12/why-did-cop-search-flock-alpr-data-because
+- This URL outlines how making it easier for cops by just clicking a box instead of writing it in is not making it harder for them
+
 Also, incorporate USA Today's article as part of our motivation, which speaks to the bogus reasons police can enter: https://www.usatoday.com/story/news/nation/2026/12/10/flock-camera-abuse-police-fake-case-number-reasons/93037145007/
 - how many of the searches after 2026 just type in other?
 
 Do we have Lynn present in the data, which has presence of a lot of police misconduct?
+
+These are the NIBRS codes that the new dropdown search reasons refer to: https://ucr.fbi.gov/nibrs/2011/resources/nibrs-offense-codes
